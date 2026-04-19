@@ -18,22 +18,18 @@ def add_time_and_risk_features(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def calculate_fraud_risk_score(row: pd.Series) -> int:
-    score = 0
-    score += 8 if row["amount"] > 20000 else 0
-    score += 5 if row["amount"] > 12000 else 0
-    score += 6 if row["otp_risk"] == 1 else 0
-    score += 4 if row["rapid_txn_flag"] == 1 else 0
-    score += 4 if row["location_risk"] == 1 else 0
-    score += 3 if row["is_night"] == 1 else 0
-    score += 3 if row["device_risk"] == 1 else 0
-    score += 5 if row["international_risk"] == 1 else 0
-    score += min(5, row["failed_otp_attempts"] * 2)
-    score += min(5, int(row["previous_transaction_count"] >= 8))
-    return int(np.clip(score * 8, 0, 100))
-
-
 def add_risk_score(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
-    df["fraud_risk_score"] = df.apply(calculate_fraud_risk_score, axis=1)
+    score = np.zeros(len(df), dtype=float)
+    score += (df["amount"] > 20000).astype(int) * 8
+    score += (df["amount"] > 12000).astype(int) * 5
+    score += df["otp_risk"].astype(int) * 6
+    score += df["rapid_txn_flag"].astype(int) * 4
+    score += df["location_risk"].astype(int) * 4
+    score += df["is_night"].astype(int) * 3
+    score += df["device_risk"].astype(int) * 3
+    score += df["international_risk"].astype(int) * 5
+    score += np.minimum(5, df["failed_otp_attempts"].to_numpy(dtype=float) * 2)
+    score += np.minimum(5, (df["previous_transaction_count"] >= 8).astype(int))
+    df["fraud_risk_score"] = np.clip(score * 8, 0, 100).astype(int)
     return df
